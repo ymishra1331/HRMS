@@ -1,0 +1,123 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mongodb"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id         String    @id @default(cuid()) @map("_id")
+  email      String    @unique
+  password   String
+  firstName  String
+  lastName   String?
+  role       Role      @default(EMPLOYEE)
+  employee   Employee?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+}
+
+enum Role {
+  ADMIN
+  HR
+  EMPLOYEE
+}
+
+model Employee {
+  id           String       @id @default(cuid()) @map("_id")
+  userId       String       @unique
+  user         User         @relation(fields: [userId], references: [id])
+  employeeId   String       @unique
+  designation  String?
+  department   String?
+  joiningDate  DateTime?
+  phone        String?
+  location     String?
+  profileUrl   String?
+  documents    Document[]
+  attendances  Attendance[]
+  leaves       Leave[]
+  createdAt    DateTime     @default(now())
+}
+
+model Document {
+  id         String   @id @default(cuid()) @map("_id")
+  employeeId String
+  fileUrl    String
+  fileType   String
+  uploadedAt DateTime @default(now())
+  employee   Employee @relation(fields: [employeeId], references: [id])
+}
+
+model Attendance {
+  id          String           @id @default(cuid()) @map("_id")
+  employeeId  String
+  checkInAt   DateTime
+  checkOutAt  DateTime?
+  durationMin Int?
+  status      AttendanceStatus @default(PRESENT)
+  createdAt   DateTime         @default(now())
+  employee    Employee         @relation(fields: [employeeId], references: [id])
+}
+
+enum AttendanceStatus {
+  PRESENT
+  ABSENT
+  ON_LEAVE
+  P_NOT_CLOSED
+}
+
+model Leave {
+  id          String      @id @default(cuid()) @map("_id")
+  employeeId  String
+  type        LeaveType
+  startDate   DateTime
+  endDate     DateTime
+  days        Int
+  reason      String?
+  status      LeaveStatus @default(PENDING)
+  appliedAt   DateTime    @default(now())
+  reviewedAt  DateTime?
+  reviewerId  String?
+  employee    Employee    @relation(fields: [employeeId], references: [id])
+}
+
+enum LeaveType {
+  CASUAL
+  SICK
+  EARNED
+  UNPAID
+}
+
+enum LeaveStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model Holiday {
+  id        String   @id @default(cuid()) @map("_id")
+  date      DateTime
+  name      String
+  createdAt DateTime @default(now())
+}
+
+model Notification {
+  id          String   @id @default(auto()) @map("_id") @db.ObjectId
+  title       String
+  message     String
+  type        String   @default("GENERAL")
+  createdBy   String   
+  createdAt   DateTime @default(now())
+}
+
+
+
